@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penggajian Mingguan Bengkel Mobil</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --border: #334155;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1050px; margin: 0 auto; display: grid; gap: 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); margin: 0; font-size: 0.95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      border: none;
+    }
+    button:hover { background: var(--accent-dark); color: #fff; }
+    .btn-danger { background: transparent; color: #fca5a5; border: 1px solid var(--danger); width: auto; padding: 6px 10px; font-size: 0.82rem; }
+    .btn-secondary { background: #334155; color: var(--text); width: auto; padding: 8px 14px; font-size: 0.85rem; }
+    .summary-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .total-box { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .tarif-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .tarif-item { background: var(--bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .tarif-item strong { color: var(--text); display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div>
+      <h1>Sistem Penggajian Mingguan Bengkel Mobil</h1>
+      <p class="subtitle">20 jabatan, tarif per pengerjaan, bonus target mingguan, dan penyimpanan lokal di Chrome.</p>
+    </div>
+
+    <div class="card">
+      <form id="formGaji" class="grid-form">
+        <div>
+          <label for="nama">Nama Karyawan</label>
+          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" />
+        </div>
+        <div>
+          <label for="jabatan">Jabatan (1 - 20)</label>
+          <select id="jabatan" required></select>
+        </div>
+        <div>
+          <label for="jumlah">Jumlah Pengerjaan (<span id="labelSatuan">panel</span>)</label>
+          <input type="number" id="jumlah" min="0" step="1" required placeholder="Contoh: 12" />
+        </div>
+        <div>
+          <button type="submit">+ Tambah Slip Gaji</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="summary-row">
+        <div class="total-box" id="totalPengeluaran">Total Pengeluaran Bengkel: Rp 0</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-secondary" id="btnExport">Export CSV</button>
+          <button type="button" class="btn-danger" id="btnReset">Hapus Semua</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama</th>
+              <th>Jabatan</th>
+              <th>Pengerjaan</th>
+              <th>Tarif</th>
+              <th>Bonus</th>
+              <th>Total Gaji</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px; font-size:1.05rem;">Referensi 20 Jabatan & Tarif</h2>
+      <div class="tarif-grid" id="daftarTarif"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gaji_bengkel_mingguan_v1";
+
+    const JABATAN_LIST = [
+      { id: 1, nama: "Tukang Poles", tarif: 50000, satuan: "panel" },
+      { id: 2, nama: "Tukang Cat", tarif: 150000, satuan: "panel" },
+      { id: 3, nama: "Tukang Dempul", tarif: 75000, satuan: "panel" },
+      { id: 4, nama: "Tukang Ketok Body", tarif: 120000, satuan: "panel" },
+      { id: 5, nama: "Mekanik Mesin", tarif: 200000, satuan: "unit mobil" },
+      { id: 6, nama: "Mekanik Tune Up", tarif: 100000, satuan: "unit mobil" },
+      { id: 7, nama: "Mekanik Kelistrikan", tarif: 150000, satuan: "unit mobil" },
+      { id: 8, nama: "Mekanik AC Mobil", tarif: 130000, satuan: "unit mobil" },
+      { id: 9, nama: "Mekanik Kaki-kaki", tarif: 180000, satuan: "unit mobil" },
+      { id: 10, nama: "Teknisi Spooring", tarif: 75000, satuan: "unit mobil" },
+      { id: 11, nama: "Teknisi Balancing", tarif: 40000, satuan: "ban" },
+      { id: 12, nama: "Tukang Ganti Oli", tarif: 30000, satuan: "unit mobil" },
+      { id: 13, nama: "Tukang Ganti Ban", tarif: 25000, satuan: "ban" },
+      { id: 14, nama: "Tukang Las Knalpot", tarif: 60000, satuan: "titik las" },
+      { id: 15, nama: "Tukang Jok & Interior", tarif: 250000, satuan: "set jok" },
+      { id: 16, nama: "Tukang Kaca Film", tarif: 100000, satuan: "kaca" },
+      { id: 17, nama: "Teknisi Audio Mobil", tarif: 120000, satuan: "set audio" },
+      { id: 18, nama: "Tukang Cuci & Salon", tarif: 45000, satuan: "unit mobil" },
+      { id: 19, nama: "Teknisi Transmisi", tarif: 300000, satuan: "unit mobil" },
+      { id: 20, nama: "Teknisi Radiator", tarif: 90000, satuan: "unit mobil" }
+    ];
+
+    const selectJabatan = document.getElementById("jabatan");
+    const labelSatuan = document.getElementById("labelSatuan");
+    const daftarTarif = document.getElementById("daftarTarif");
+    const tabelBody = document.getElementById("tabelBody");
+    const totalPengeluaran = document.getElementById("totalPengeluaran");
+
+    const formatRp = (angka) => "Rp " + Number(angka).toLocaleString("id-ID");
+
+    // Percabangan tarif & satuan berdasarkan ID jabatan (setara if-elif-else di Python)
+    function ambilInfoJabatan(id) {
+      const numId = Number(id);
+      if (numId >= 1 && numId <= JABATAN_LIST.length) {
+        return JABATAN_LIST[numId - 1];
+      }
+      return { id: 0, nama: "Tidak Diketahui", tarif: 0, satuan: "unit" };
+    }
+
+    // Percabangan bonus target mingguan
+    function hitungBonus(jumlah) {
+      if (jumlah >= 15) return 150000;
+      if (jumlah >= 10) return 75000;
+      return 0;
+    }
+
+    function loadData() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // Perulangan untuk mengisi dropdown & kartu referensi
+    function initJabatanUI() {
+      for (let i = 0; i < JABATAN_LIST.length; i++) {
+        const j = JABATAN_LIST[i];
+        const opt = document.createElement("option");
+        opt.value = j.id;
+        opt.textContent = `${j.id}. ${j.nama} (${formatRp(j.tarif)} / ${j.satuan})`;
+        selectJabatan.appendChild(opt);
+
+        const card = document.createElement("div");
+        card.className = "tarif-item";
+        card.innerHTML = `<strong>${j.id}. ${j.nama}</strong>${formatRp(j.tarif)} / ${j.satuan}`;
+        daftarTarif.appendChild(card);
+      }
+      updateSatuanLabel();
+    }
+
+    function updateSatuanLabel() {
+      const info = ambilInfoJabatan(selectJabatan.value);
+      labelSatuan.textContent = info.satuan;
+    }
+
+    function renderTabel() {
+      const data = loadData();
+      tabelBody.innerHTML = "";
+      let totalBengkel = 0;
+
+      // Perulangan untuk mencetak rekapitulasi
+      for (let i = 0; i < data.length; i++) {
+        const row = data[i];
+        totalBengkel += row.totalGaji;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${escapeHtml(row.nama)}</td>
+          <td>${escapeHtml(row.jabatan)}</td>
+          <td>${row.jumlah} ${escapeHtml(row.satuan)}</td>
+          <td>${formatRp(row.tarif)}</td>
+          <td>${formatRp(row.bonus)}</td>
+          <td><strong>${formatRp(row.totalGaji)}</strong></td>
+          <td><button type="button" class="btn-danger" data-index="${i}">Hapus</button></td>
+        `;
+        tabelBody.appendChild(tr);
+      }
+
+      totalPengeluaran.textContent = `Total Pengeluaran Bengkel: ${formatRp(totalBengkel)}`;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    selectJabatan.addEventListener("change", updateSatuanLabel);
+
+    document.getElementById("formGaji").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nama = document.getElementById("nama").value.trim();
+      const jumlah = Number(document.getElementById("jumlah").value);
+      const info = ambilInfoJabatan(selectJabatan.value);
+
+      if (!nama || jumlah < 0 || Number.isNaN(jumlah)) return;
+
+      const upah = info.tarif * jumlah;
+      const bonus = hitungBonus(jumlah);
+      const totalGaji = upah + bonus;
+
+      const data = loadData();
+      data.push({
+        nama,
+        jabatan: info.nama,
+        satuan: info.satuan,
+        jumlah,
+        tarif: info.tarif,
+        bonus,
+        totalGaji
+      });
+      saveData(data);
+      renderTabel();
+
+      document.getElementById("nama").value = "";
+      document.getElementById("jumlah").value = "";
+      document.getElementById("nama").focus();
+    });
+
+    tabelBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-index]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      const data = loadData();
+      data.splice(idx, 1);
+      saveData(data);
+      renderTabel();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (!confirm("Hapus semua data penggajian minggu ini?")) return;
+      saveData([]);
+      renderTabel();
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const data = loadData();
+      if (data.length === 0) return;
+
+      const header = ["No", "Nama", "Jabatan", "Jumlah", "Satuan", "Tarif", "Bonus", "Total Gaji"];
+      const lines = [header.join(",")];
+      for (let i = 0; i < data.length; i++) {
+        const d = data[i];
+        lines.push([
+          i + 1,
+          `"${d.nama.replaceAll('"', '""')}"`,
+          `"${d.jabatan}"`,
+          d.jumlah,
+          `"${d.satuan}"`,
+          d.tarif,
+          d.bonus,
+          d.totalGaji
+        ].join(","));
+      }
+
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rekap-gaji-bengkel.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    initJabatanUI();
+    renderTabel();
+  </script>
+</body>
+</html>
