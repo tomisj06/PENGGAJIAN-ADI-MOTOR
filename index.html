@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Penggajian Mingguan Bengkel Mobil</title>
+  <title>PENGGAJIAN MINGGUAN ADI MOTOR</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -72,7 +72,7 @@
 <body>
   <div class="container">
     <div>
-      <h1>Sistem Penggajian Mingguan Bengkel Mobil</h1>
+      <h1>SISTEM PENGGAJIAN BENGKEL ADI MOTOR</h1>
       <p class="subtitle">20 jabatan, tarif per pengerjaan, bonus target mingguan, dan penyimpanan lokal di Chrome.</p>
     </div>
 
@@ -80,7 +80,7 @@
       <form id="formGaji" class="grid-form">
         <div>
           <label for="nama">Nama Karyawan</label>
-          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" />
+          <input type="text" id="nama" required placeholder="Contoh: M.ALWAN" />
         </div>
         <div>
           <label for="jabatan">Jabatan (1 - 20)</label>
@@ -88,7 +88,7 @@
         </div>
         <div>
           <label for="jumlah">Jumlah Pengerjaan (<span id="labelSatuan">panel</span>)</label>
-          <input type="number" id="jumlah" min="0" step="1" required placeholder="Contoh: 12" />
+          <input type="number" id="jumlah" min="0" step="1" required placeholder="PILIH NOMOR JABATAN" />
         </div>
         <div>
           <button type="submit">+ Tambah Slip Gaji</button>
@@ -98,7 +98,7 @@
 
     <div class="card">
       <div class="summary-row">
-        <div class="total-box" id="totalPengeluaran">Total Pengeluaran Bengkel: Rp 0</div>
+        <div class="total-box" id="totalPengeluaran">Total Pengeluaran Gajian Bengkel: Rp 0</div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-secondary" id="btnExport">Export CSV</button>
           <button type="button" class="btn-danger" id="btnReset">Hapus Semua</button>
@@ -124,7 +124,7 @@
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 12px; font-size:1.05rem;">Referensi 20 Jabatan & Tarif</h2>
+      <h2 style="margin:0 0 12px; font-size:1.05rem;">Referensi 20 Jabatan & Gaji</h2>
       <div class="tarif-grid" id="daftarTarif"></div>
     </div>
   </div>
@@ -170,13 +170,6 @@
         return JABATAN_LIST[numId - 1];
       }
       return { id: 0, nama: "Tidak Diketahui", tarif: 0, satuan: "unit" };
-    }
-
-    // Percabangan bonus target mingguan
-    function hitungBonus(jumlah) {
-      if (jumlah >= 15) return 150000;
-      if (jumlah >= 10) return 75000;
-      return 0;
     }
 
     function loadData() {
